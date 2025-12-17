@@ -1,26 +1,65 @@
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
 import java.util.Scanner;
 
 public class Main {
 
-    // ====== Opgeslagen gegevens (tijdelijk, in geheugen) ======
+    // ================= DATABASE CLASS =================
+    public static class MySqlDatabase {
+        public static final String URL = "jdbc:mysql://localhost:3306/zoarz";
+        public static final String USER = "root";
+        public static final String PASSWORD = "Keukenrol1!";
+    }
+
+    // ================= ACCOUNTGEGEVENS =================
     static String opgeslagenGebruiker = "";
     static String opgeslagenWachtwoord = "";
     static String opgeslagenEmail = "";
     static String opgeslagenAdres = "";
 
     static boolean meldingenToegestaan = false;
+    static int loginPogingen = 0;
 
     static Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
 
-        boolean doorgaan = true;
+        Connection con = null;
+        Statement stat = null;
 
-        while (doorgaan) {
+        try {
+            con = DriverManager.getConnection(
+                    MySqlDatabase.URL,
+                    MySqlDatabase.USER,
+                    MySqlDatabase.PASSWORD
+            );
+            System.out.println("Connectie met database succesvol!");
+            stat = con.createStatement();
+
+        } catch (Exception e) {
+            System.out.println("Database connectie mislukt:");
+            e.printStackTrace();
+        } finally {
+            try {
+                if (stat != null) {
+                    stat.close();
+                }
+                if (con != null) {
+                    con.close();
+                }
+            } catch (Exception e) {
+                System.out.println("Fout bij sluiten van database.");
+            }
+        }
+
+        boolean programmaActief = true;
+
+        while (programmaActief) {
 
             System.out.println();
             System.out.println("================================");
-            System.out.println("        WELKOM BIJ ZORZ          ");
+            System.out.println("        WELKOM BIJ ZOARZ         ");
             System.out.println("================================");
             System.out.println("1. Inloggen");
             System.out.println("2. Registreren");
@@ -29,19 +68,12 @@ public class Main {
             System.out.print("Maak een keuze: ");
 
             int keuze = scanner.nextInt();
-            // enter wegwerken
             scanner.nextLine();
 
             if (keuze == 1) {
                 boolean gelukt = inloggen();
-
                 if (gelukt) {
-                    // Vraag meldingstoestemming
                     meldingenToegestaan = vraagMeldingen();
-
-                    System.out.println("\nDruk op ENTER om naar het hoofdmenu te gaan...");
-                    scanner.nextLine();
-
                     hoofdmenu();
                 }
             }
@@ -52,11 +84,11 @@ public class Main {
                 wachtwoordVergeten();
             }
             else if (keuze == 4) {
-                doorgaan = false;
+                programmaActief = false;
                 System.out.println("Programma afgesloten.");
             }
             else {
-                System.out.println("Ongeldige keuze.");
+                System.out.println("Ongeldige keuze, probeer opnieuw.");
             }
         }
 
@@ -66,24 +98,33 @@ public class Main {
     // ================= REGISTREREN =================
     public static void registreren() {
 
-        System.out.println("\n=== Account registreren ===");
+        System.out.println("\n=== Account aanmaken ===");
 
-        System.out.print("Voer voornaam in: ");
-        scanner.nextLine(); // alleen voor realisme, niet opgeslagen
-
-        System.out.print("Voer achternaam in: ");
+        System.out.print("Voer uw voornaam in: ");
         scanner.nextLine();
 
-        System.out.print("Voer gebruikersnaam in: ");
+        System.out.print("Voer uw achternaam in: ");
+        scanner.nextLine();
+
+        System.out.print("Kies een gebruikersnaam: ");
         opgeslagenGebruiker = scanner.nextLine();
 
-        System.out.print("Voer wachtwoord in: ");
-        opgeslagenWachtwoord = scanner.nextLine();
+        boolean geldigWachtwoord = false;
+        while (!geldigWachtwoord) {
+            System.out.print("Kies een wachtwoord (minimaal 6 tekens): ");
+            opgeslagenWachtwoord = scanner.nextLine();
 
-        System.out.print("Voer e-mailadres in: ");
+            if (opgeslagenWachtwoord.length() >= 6) {
+                geldigWachtwoord = true;
+            } else {
+                System.out.println("Wachtwoord is te kort.");
+            }
+        }
+
+        System.out.print("Voer uw e-mailadres in: ");
         opgeslagenEmail = scanner.nextLine();
 
-        System.out.print("Voer adres in: ");
+        System.out.print("Voer uw adres in: ");
         opgeslagenAdres = scanner.nextLine();
 
         System.out.println("Account succesvol aangemaakt!");
@@ -93,7 +134,12 @@ public class Main {
     public static boolean inloggen() {
 
         if (opgeslagenGebruiker.equals("")) {
-            System.out.println("Er is nog geen account. Registreer eerst.");
+            System.out.println("Er bestaat nog geen account.");
+            return false;
+        }
+
+        if (loginPogingen >= 3) {
+            System.out.println("Te veel mislukte pogingen.");
             return false;
         }
 
@@ -108,11 +154,12 @@ public class Main {
         if (gebruiker.equals(opgeslagenGebruiker)
                 && wachtwoord.equals(opgeslagenWachtwoord)) {
 
-            System.out.println("Inloggen succesvol. Welkom " + gebruiker + "!");
+            loginPogingen = 0;
+            System.out.println("Inloggen gelukt. Welkom " + gebruiker + "!");
             return true;
-
         } else {
-            System.out.println("Onjuiste gebruikersnaam of wachtwoord.");
+            loginPogingen++;
+            System.out.println("Onjuist. Poging " + loginPogingen + " van 3.");
             return false;
         }
     }
@@ -125,21 +172,14 @@ public class Main {
             return;
         }
 
-        System.out.println("\n=== Wachtwoord vergeten ===");
-        System.out.println("Er is een herstelmail gestuurd naar:");
+        System.out.println("\nHerstelmail gestuurd naar:");
         System.out.println(opgeslagenEmail);
     }
 
     // ================= MELDINGEN =================
     public static boolean vraagMeldingen() {
 
-        System.out.println();
-        System.out.println("=================================");
-        System.out.println("ZORZ wil meldingen sturen");
-        System.out.println("---------------------------------");
-        System.out.println("Meldingen kunnen waarschuwingen");
-        System.out.println("en updates bevatten.");
-        System.out.println();
+        System.out.println("\nZOARZ wil meldingen sturen");
         System.out.println("1. Toestaan");
         System.out.println("2. Niet toestaan");
         System.out.print("Maak uw keuze: ");
@@ -147,13 +187,7 @@ public class Main {
         int keuze = scanner.nextInt();
         scanner.nextLine();
 
-        if (keuze == 1) {
-            System.out.println("Meldingen zijn ingeschakeld.");
-            return true;
-        } else {
-            System.out.println("Meldingen zijn uitgeschakeld.");
-            return false;
-        }
+        return keuze == 1;
     }
 
     // ================= HOOFDMENU =================
@@ -173,17 +207,16 @@ public class Main {
             scanner.nextLine();
 
             if (keuze == 1) {
-                System.out.println("Koelkast is momenteel leeg.");
-
+                System.out.println("De koelkast is momenteel leeg.");
                 if (meldingenToegestaan) {
-                    System.out.println("🔔 Let op: sommige producten zijn bijna op!");
+                    System.out.println("Let op: sommige producten zijn bijna op.");
                 }
             }
             else if (keuze == 2) {
-                System.out.println("Instellingen komen later.");
+                System.out.println("Instellingen zijn nog niet beschikbaar.");
             }
             else if (keuze == 3) {
-                System.out.println("Uitgelogd.");
+                System.out.println("U bent uitgelogd.");
                 ingelogd = false;
             }
             else {
@@ -192,9 +225,3 @@ public class Main {
         }
     }
 }
-
-
-
-
-
-
