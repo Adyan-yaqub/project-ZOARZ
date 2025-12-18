@@ -1,68 +1,34 @@
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.Scanner;
+import java.util.UUID;
 
 public class Main {
 
-    // ================= DATABASE CLASS =================
-    public static class MySqlDatabase {
-        public static final String URL = "jdbc:mysql://localhost:3306/zoarz";
-        public static final String USER = "root";
-        public static final String PASSWORD = "Keukenrol1!";
-    }
-
-    // ================= ACCOUNTGEGEVENS =================
-    static String opgeslagenGebruiker = "";
-    static String opgeslagenWachtwoord = "";
-    static String opgeslagenEmail = "";
-    static String opgeslagenAdres = "";
-
-    static boolean meldingenToegestaan = false;
-    static int loginPogingen = 0;
+    // Database configuratie
+    static final String DB_URL = "jdbc:mysql://localhost:3306/zoarz";
+    static final String DB_USER = "root";
+    static final String DB_PASSWORD = "Keukenrol1!";
 
     static Scanner scanner = new Scanner(System.in);
 
+    // Security
+    static int loginPogingen = 0;
+    static long blokkadeTot = 0;
+
+    // Meldingen
+    static boolean meldingenToegestaan = false;
+
     public static void main(String[] args) {
 
-        Connection con = null;
-        Statement stat = null;
+        System.out.println("================================");
+        System.out.println("        WELKOM BIJ ZOARZ         ");
+        System.out.println("================================");
 
-        try {
-            con = DriverManager.getConnection(
-                    MySqlDatabase.URL,
-                    MySqlDatabase.USER,
-                    MySqlDatabase.PASSWORD
-            );
-            System.out.println("Connectie met database succesvol!");
-            stat = con.createStatement();
+        boolean actief = true;
 
-        } catch (Exception e) {
-            System.out.println("Database connectie mislukt:");
-            e.printStackTrace();
-        } finally {
-            try {
-                if (stat != null) {
-                    stat.close();
-                }
-                if (con != null) {
-                    con.close();
-                }
-            } catch (Exception e) {
-                System.out.println("Fout bij sluiten van database.");
-            }
-        }
-
-        boolean programmaActief = true;
-
-        while (programmaActief) {
-
-            System.out.println();
-            System.out.println("================================");
-            System.out.println("        WELKOM BIJ ZOARZ         ");
-            System.out.println("================================");
-            System.out.println("1. Inloggen");
-            System.out.println("2. Registreren");
+        while (actief) {
+            System.out.println("\n1. Registreren");
+            System.out.println("2. Inloggen");
             System.out.println("3. Wachtwoord vergeten");
             System.out.println("4. Afsluiten");
             System.out.print("Maak een keuze: ");
@@ -70,157 +36,199 @@ public class Main {
             int keuze = scanner.nextInt();
             scanner.nextLine();
 
-            if (keuze == 1) {
-                boolean gelukt = inloggen();
-                if (gelukt) {
-                    meldingenToegestaan = vraagMeldingen();
-                    hoofdmenu();
+            switch (keuze) {
+                case 1 -> registreren();
+                case 2 -> {
+                    if (inloggen()) {
+                        vraagMeldingen();
+                        hoofdmenu();
+                    }
                 }
-            }
-            else if (keuze == 2) {
-                registreren();
-            }
-            else if (keuze == 3) {
-                wachtwoordVergeten();
-            }
-            else if (keuze == 4) {
-                programmaActief = false;
-                System.out.println("Programma afgesloten.");
-            }
-            else {
-                System.out.println("Ongeldige keuze, probeer opnieuw.");
+                case 3 -> wachtwoordVergeten();
+                case 4 -> {
+                    actief = false;
+                    System.out.println("Programma afgesloten.");
+                }
+                default -> System.out.println("Ongeldige keuze.");
             }
         }
-
-        scanner.close();
     }
 
-    // ================= REGISTREREN =================
-    public static void registreren() {
+    // Registratie
+    static void registreren() {
 
-        System.out.println("\n=== Account aanmaken ===");
+        System.out.println("\n=== REGISTREREN ===");
 
-        System.out.print("Voer uw voornaam in: ");
-        scanner.nextLine();
+        System.out.print("Voer voornaam in: ");
+        String voornaam = scanner.nextLine();
 
-        System.out.print("Voer uw achternaam in: ");
-        scanner.nextLine();
+        System.out.print("Voer achternaam in: ");
+        String achternaam = scanner.nextLine();
+
+        System.out.print("Voer adres in: ");
+        String adres = scanner.nextLine();
+
+        System.out.print("Voer postcode in: ");
+        String postcode = scanner.nextLine();
+
+        System.out.print("Voer e-mailadres in: ");
+        String email = scanner.nextLine();
 
         System.out.print("Kies een gebruikersnaam: ");
-        opgeslagenGebruiker = scanner.nextLine();
+        String gebruikersnaam = scanner.nextLine();
 
-        boolean geldigWachtwoord = false;
-        while (!geldigWachtwoord) {
-            System.out.print("Kies een wachtwoord (minimaal 6 tekens): ");
-            opgeslagenWachtwoord = scanner.nextLine();
+        // Automatische interne klantcode
+        String klantcode = UUID.randomUUID().toString().substring(0, 8);
 
-            if (opgeslagenWachtwoord.length() >= 6) {
-                geldigWachtwoord = true;
-            } else {
-                System.out.println("Wachtwoord is te kort.");
-            }
+        String sql = """
+            INSERT INTO klant 
+            (klantcode, voornaam, achternaam, adres, postcode, emailadres, gebruikersnaam)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """;
+
+        try (Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, klantcode);
+            ps.setString(2, voornaam);
+            ps.setString(3, achternaam);
+            ps.setString(4, adres);
+            ps.setString(5, postcode);
+            ps.setString(6, email);
+            ps.setString(7, gebruikersnaam);
+
+            ps.executeUpdate();
+
+            System.out.println("\nAccount succesvol aangemaakt!");
+            System.out.println("Gebruik uw gebruikersnaam om in te loggen.");
+
+        } catch (SQLException e) {
+            System.out.println("Fout bij registreren (gebruikersnaam bestaat mogelijk al).");
+            e.printStackTrace();
         }
-
-        System.out.print("Voer uw e-mailadres in: ");
-        opgeslagenEmail = scanner.nextLine();
-
-        System.out.print("Voer uw adres in: ");
-        opgeslagenAdres = scanner.nextLine();
-
-        System.out.println("Account succesvol aangemaakt!");
     }
 
-    // ================= INLOGGEN =================
-    public static boolean inloggen() {
+    // Inloggen
+    static boolean inloggen() {
 
-        if (opgeslagenGebruiker.equals("")) {
-            System.out.println("Er bestaat nog geen account.");
+        long huidigeTijd = System.currentTimeMillis();
+
+        if (huidigeTijd < blokkadeTot) {
+            long resterend = (blokkadeTot - huidigeTijd) / 1000;
+            System.out.println("Account tijdelijk geblokkeerd. Wacht " + resterend + " seconden.");
             return false;
         }
 
-        if (loginPogingen >= 3) {
-            System.out.println("Te veel mislukte pogingen.");
-            return false;
-        }
-
-        System.out.println("\n=== Inloggen ===");
-
+        System.out.println("\n=== INLOGGEN ===");
         System.out.print("Gebruikersnaam: ");
-        String gebruiker = scanner.nextLine();
+        String gebruikersnaam = scanner.nextLine();
 
-        System.out.print("Wachtwoord: ");
-        String wachtwoord = scanner.nextLine();
+        String sql = "SELECT * FROM klant WHERE gebruikersnaam = ?";
 
-        if (gebruiker.equals(opgeslagenGebruiker)
-                && wachtwoord.equals(opgeslagenWachtwoord)) {
+        try (Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-            loginPogingen = 0;
-            System.out.println("Inloggen gelukt. Welkom " + gebruiker + "!");
-            return true;
-        } else {
-            loginPogingen++;
-            System.out.println("Onjuist. Poging " + loginPogingen + " van 3.");
+            ps.setString(1, gebruikersnaam);
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) {
+                loginPogingen = 0;
+                System.out.println("Inloggen gelukt.");
+                System.out.println("Welkom " + rs.getString("voornaam"));
+                return true;
+            } else {
+                loginPogingen++;
+                System.out.println("Onjuiste gebruikersnaam. Poging " + loginPogingen + " van 3.");
+
+                if (loginPogingen >= 3) {
+                    blokkadeTot = System.currentTimeMillis() + (5 * 60 * 1000);
+                    System.out.println("Te veel pogingen. Account 5 minuten geblokkeerd.");
+                }
+                return false;
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Databasefout bij inloggen.");
+            e.printStackTrace();
             return false;
         }
     }
 
-    // ================= WACHTWOORD VERGETEN =================
-    public static void wachtwoordVergeten() {
+    // Wachtwoord vergeten
+    static void wachtwoordVergeten() {
 
-        if (opgeslagenEmail.equals("")) {
-            System.out.println("Er bestaat nog geen account.");
-            return;
+        System.out.println("\n=== WACHTWOORD VERGETEN ===");
+        System.out.print("Voer uw e-mailadres in: ");
+        String email = scanner.nextLine();
+
+        String sql = "SELECT * FROM klant WHERE emailadres = ?";
+
+        try (Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, email);
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) {
+                System.out.println("Herstelmail is verstuurd naar: " + email);
+            } else {
+                System.out.println("E-mailadres niet gevonden.");
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Fout bij wachtwoord vergeten.");
+            e.printStackTrace();
         }
-
-        System.out.println("\nHerstelmail gestuurd naar:");
-        System.out.println(opgeslagenEmail);
     }
 
-    // ================= MELDINGEN =================
-    public static boolean vraagMeldingen() {
+    // Melding
+    static void vraagMeldingen() {
 
-        System.out.println("\nZOARZ wil meldingen sturen");
-        System.out.println("1. Toestaan");
-        System.out.println("2. Niet toestaan");
-        System.out.print("Maak uw keuze: ");
+        System.out.println("\nWilt u meldingen toestaan?");
+        System.out.println("1. Ja");
+        System.out.println("2. Nee");
+        System.out.print("Keuze: ");
 
         int keuze = scanner.nextInt();
         scanner.nextLine();
 
-        return keuze == 1;
+        meldingenToegestaan = (keuze == 1);
+
+        if (meldingenToegestaan) {
+            System.out.println("Meldingen ingeschakeld.");
+        } else {
+            System.out.println("Meldingen uitgeschakeld.");
+        }
     }
 
-    // ================= HOOFDMENU =================
-    public static void hoofdmenu() {
+    // Hoofdmenu
+    static void hoofdmenu() {
 
         boolean ingelogd = true;
 
         while (ingelogd) {
-
             System.out.println("\n=== HOOFDMENU ===");
             System.out.println("1. Bekijk koelkast");
             System.out.println("2. Instellingen");
             System.out.println("3. Uitloggen");
-            System.out.print("Maak een keuze: ");
+            System.out.print("Keuze: ");
 
             int keuze = scanner.nextInt();
             scanner.nextLine();
 
-            if (keuze == 1) {
-                System.out.println("De koelkast is momenteel leeg.");
-                if (meldingenToegestaan) {
-                    System.out.println("Let op: sommige producten zijn bijna op.");
+            switch (keuze) {
+                case 1 -> {
+                    System.out.println("Koelkast is momenteel leeg.");
+                    if (meldingenToegestaan) {
+                        System.out.println("Melding: sommige producten zijn bijna op.");
+                    }
                 }
-            }
-            else if (keuze == 2) {
-                System.out.println("Instellingen zijn nog niet beschikbaar.");
-            }
-            else if (keuze == 3) {
-                System.out.println("U bent uitgelogd.");
-                ingelogd = false;
-            }
-            else {
-                System.out.println("Ongeldige keuze.");
+                case 2 -> System.out.println("Instellingen volgen later.");
+                case 3 -> {
+                    ingelogd = false;
+                    System.out.println("U bent uitgelogd.");
+                }
+                default -> System.out.println("Ongeldige keuze.");
             }
         }
     }
