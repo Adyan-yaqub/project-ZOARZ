@@ -79,15 +79,16 @@ public class Main {
 
         System.out.print("Kies een wachtwoord: ");
         String wachtwoord = scanner.nextLine();
+        String gehashtWachtwoord = hashWachtwoord(wachtwoord);
 
         // Interne klantcode
         String klantcode = UUID.randomUUID().toString().substring(0, 8);
 
         String sql = """
-            INSERT INTO klant 
-            (klantcode, voornaam, achternaam, adres, postcode, emailadres, gebruikersnaam, wachtwoord)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        """;
+                    INSERT INTO klant 
+                    (klantcode, voornaam, achternaam, adres, postcode, emailadres, gebruikersnaam, wachtwoord)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """;
 
         try (Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -99,7 +100,7 @@ public class Main {
             ps.setString(5, postcode);
             ps.setString(6, email);
             ps.setString(7, gebruikersnaam);
-            ps.setString(8, wachtwoord);
+            ps.setString(8, gehashtWachtwoord);
 
             ps.executeUpdate();
 
@@ -130,6 +131,7 @@ public class Main {
 
         System.out.print("Wachtwoord: ");
         String wachtwoord = scanner.nextLine();
+        String gehashtWachtwoord = hashWachtwoord(wachtwoord);
 
         String sql = "SELECT * FROM klant WHERE gebruikersnaam = ? AND wachtwoord = ?";
 
@@ -164,7 +166,7 @@ public class Main {
         }
     }
 
-    // ================= WACHTWOORD VERGETEN =================
+    // WACHTWOORD VERGETEN
     static void wachtwoordVergeten() {
 
         System.out.println("\n=== WACHTWOORD VERGETEN ===");
@@ -192,7 +194,7 @@ public class Main {
         }
     }
 
-    // ================= MELDINGEN =================
+    //  MELDINGEN
     static void vraagMeldingen() {
 
         System.out.println("\nWilt u meldingen toestaan?");
@@ -212,7 +214,7 @@ public class Main {
         }
     }
 
-    // ================= HOOFDMENU =================
+    // HOOFDMENU
     static void hoofdmenu() {
 
         boolean ingelogd = true;
@@ -243,4 +245,20 @@ public class Main {
             }
         }
     }
-}
+    // Wachtwoord hashen (SHA-256)
+    static String hashWachtwoord(String wachtwoord) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] bytes = md.digest(wachtwoord.getBytes());
+
+            StringBuilder resultaat = new StringBuilder();
+            for (byte b : bytes) {
+                resultaat.append(String.format("%02x", b));
+            }
+            return resultaat.toString();
+
+        } catch (Exception e) {
+            throw new RuntimeException("Fout bij hashen");
+        }
+    }
+    }
