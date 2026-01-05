@@ -27,7 +27,7 @@ public class Main {
         boolean actief = true;
 
         while (actief) {
-            System.out.println("\n1. Registreren");
+            System.out.println("1. Registreren");
             System.out.println("2. Inloggen");
             System.out.println("3. Wachtwoord vergeten");
             System.out.println("4. Afsluiten");
@@ -54,7 +54,7 @@ public class Main {
         }
     }
 
-    // Registratie
+    //  REGISTREREN
     static void registreren() {
 
         System.out.println("\n=== REGISTREREN ===");
@@ -77,13 +77,16 @@ public class Main {
         System.out.print("Kies een gebruikersnaam: ");
         String gebruikersnaam = scanner.nextLine();
 
-        // Automatische interne klantcode
+        System.out.print("Kies een wachtwoord: ");
+        String wachtwoord = scanner.nextLine();
+
+        // Interne klantcode
         String klantcode = UUID.randomUUID().toString().substring(0, 8);
 
         String sql = """
             INSERT INTO klant 
-            (klantcode, voornaam, achternaam, adres, postcode, emailadres, gebruikersnaam)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            (klantcode, voornaam, achternaam, adres, postcode, emailadres, gebruikersnaam, wachtwoord)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """;
 
         try (Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
@@ -96,19 +99,20 @@ public class Main {
             ps.setString(5, postcode);
             ps.setString(6, email);
             ps.setString(7, gebruikersnaam);
+            ps.setString(8, wachtwoord);
 
             ps.executeUpdate();
 
             System.out.println("\nAccount succesvol aangemaakt!");
-            System.out.println("Gebruik uw gebruikersnaam om in te loggen.");
+            System.out.println("Log in met uw gebruikersnaam en wachtwoord.");
 
         } catch (SQLException e) {
-            System.out.println("Fout bij registreren (gebruikersnaam bestaat mogelijk al).");
+            System.out.println("Fout bij registreren (gebruikersnaam bestaat mogelijk al). Probeer het opnieuw");
             e.printStackTrace();
         }
     }
 
-    // Inloggen
+    // INLOGGEN
     static boolean inloggen() {
 
         long huidigeTijd = System.currentTimeMillis();
@@ -120,15 +124,21 @@ public class Main {
         }
 
         System.out.println("\n=== INLOGGEN ===");
+
         System.out.print("Gebruikersnaam: ");
         String gebruikersnaam = scanner.nextLine();
 
-        String sql = "SELECT * FROM klant WHERE gebruikersnaam = ?";
+        System.out.print("Wachtwoord: ");
+        String wachtwoord = scanner.nextLine();
+
+        String sql = "SELECT * FROM klant WHERE gebruikersnaam = ? AND wachtwoord = ?";
 
         try (Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, gebruikersnaam);
+            ps.setString(2, wachtwoord);
+
             ResultSet rs = ps.executeQuery();
 
             if (rs.next()) {
@@ -138,7 +148,7 @@ public class Main {
                 return true;
             } else {
                 loginPogingen++;
-                System.out.println("Onjuiste gebruikersnaam. Poging " + loginPogingen + " van 3.");
+                System.out.println("Onjuiste gegevens. Poging " + loginPogingen + " van 3.");
 
                 if (loginPogingen >= 3) {
                     blokkadeTot = System.currentTimeMillis() + (5 * 60 * 1000);
@@ -154,7 +164,7 @@ public class Main {
         }
     }
 
-    // Wachtwoord vergeten
+    // ================= WACHTWOORD VERGETEN =================
     static void wachtwoordVergeten() {
 
         System.out.println("\n=== WACHTWOORD VERGETEN ===");
@@ -170,7 +180,8 @@ public class Main {
             ResultSet rs = ps.executeQuery();
 
             if (rs.next()) {
-                System.out.println("Herstelmail is verstuurd naar: " + email);
+                System.out.println("Herstelverzoek ontvangen.");
+                System.out.println("Een herstelmail is gestuurd naar: " + email);
             } else {
                 System.out.println("E-mailadres niet gevonden.");
             }
@@ -181,7 +192,7 @@ public class Main {
         }
     }
 
-    // Melding
+    // ================= MELDINGEN =================
     static void vraagMeldingen() {
 
         System.out.println("\nWilt u meldingen toestaan?");
@@ -201,7 +212,7 @@ public class Main {
         }
     }
 
-    // Hoofdmenu
+    // ================= HOOFDMENU =================
     static void hoofdmenu() {
 
         boolean ingelogd = true;
