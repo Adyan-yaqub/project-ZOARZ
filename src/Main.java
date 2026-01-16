@@ -4,18 +4,25 @@ import java.util.UUID;
 
 public class Main {
 
-    // Database configuratie
+
+                       // Database configuratie
     static final String DB_URL = "jdbc:mysql://localhost:3306/zoarz";
     static final String DB_USER = "root";
     static final String DB_PASSWORD = "Keukenrol1!";
 
     static Scanner scanner = new Scanner(System.in);
 
-    // Security
+
+
+
+
+               // Security maatregelen opgenomen
     static int loginPogingen = 0;
     static long blokkadeTot = 0;
 
-    // Meldingen
+
+
+                              // Meldingen
     static boolean meldingenToegestaan = false;
 
     public static void main(String[] args) {
@@ -54,7 +61,7 @@ public class Main {
         }
     }
 
-    //  REGISTREREN
+                                    //  REGISTREREN
     static void registreren() {
 
         System.out.println("\n=== REGISTREREN ===");
@@ -81,7 +88,9 @@ public class Main {
         String wachtwoord = scanner.nextLine();
         String gehashtWachtwoord = hashWachtwoord(wachtwoord);
 
-        // Interne klantcode
+
+
+                                  // Interne klantcode
         String klantcode = UUID.randomUUID().toString().substring(0, 8);
 
         String sql = """
@@ -113,7 +122,7 @@ public class Main {
         }
     }
 
-    // INLOGGEN
+                                      // INLOGGEN
     static boolean inloggen() {
 
         long huidigeTijd = System.currentTimeMillis();
@@ -139,7 +148,7 @@ public class Main {
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, gebruikersnaam);
-            ps.setString(2, wachtwoord);
+            ps.setString(2, gehashtWachtwoord);
 
             ResultSet rs = ps.executeQuery();
 
