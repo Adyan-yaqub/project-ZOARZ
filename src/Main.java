@@ -4,25 +4,18 @@ import java.util.UUID;
 
 public class Main {
 
-
-                       // Database configuratie
+    // Database configuratie
     static final String DB_URL = "jdbc:mysql://localhost:3306/zoarz";
     static final String DB_USER = "root";
     static final String DB_PASSWORD = "Keukenrol1!";
 
     static Scanner scanner = new Scanner(System.in);
 
-
-
-
-
-               // Security maatregelen opgenomen
+    // Security maatregel opgenomen
     static int loginPogingen = 0;
     static long blokkadeTot = 0;
 
-
-
-                              // Meldingen
+    // Meldingen
     static boolean meldingenToegestaan = false;
 
     public static void main(String[] args) {
@@ -61,10 +54,10 @@ public class Main {
         }
     }
 
-                                    //  REGISTREREN
+    // REGISTREREN
     static void registreren() {
 
-        System.out.println("\n=== REGISTREREN ===");
+        System.out.println(" === REGISTREREN === ");
 
         System.out.print("Voer voornaam in: ");
         String voornaam = scanner.nextLine();
@@ -88,16 +81,13 @@ public class Main {
         String wachtwoord = scanner.nextLine();
         String gehashtWachtwoord = hashWachtwoord(wachtwoord);
 
-
-
-                                  // Interne klantcode
         String klantcode = UUID.randomUUID().toString().substring(0, 8);
 
         String sql = """
-                    INSERT INTO klant 
-                    (klantcode, voornaam, achternaam, adres, postcode, emailadres, gebruikersnaam, wachtwoord)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """;
+            INSERT INTO klant
+            (klantcode, voornaam, achternaam, adres, postcode, emailadres, gebruikersnaam, wachtwoord)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """;
 
         try (Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -113,16 +103,16 @@ public class Main {
 
             ps.executeUpdate();
 
-            System.out.println("\nAccount succesvol aangemaakt!");
+            System.out.println("Account succesvol aangemaakt!");
             System.out.println("Log in met uw gebruikersnaam en wachtwoord.");
 
         } catch (SQLException e) {
-            System.out.println("Fout bij registreren (gebruikersnaam bestaat mogelijk al). Probeer het opnieuw");
+            System.out.println("Fout bij registreren.");
             e.printStackTrace();
         }
     }
 
-                                      // INLOGGEN
+    // INLOGGEN
     static boolean inloggen() {
 
         long huidigeTijd = System.currentTimeMillis();
@@ -133,7 +123,7 @@ public class Main {
             return false;
         }
 
-        System.out.println("\n=== INLOGGEN ===");
+        System.out.println(" === INLOGGEN === ");
 
         System.out.print("Gebruikersnaam: ");
         String gebruikersnaam = scanner.nextLine();
@@ -169,7 +159,6 @@ public class Main {
             }
 
         } catch (SQLException e) {
-            System.out.println("Databasefout bij inloggen.");
             e.printStackTrace();
             return false;
         }
@@ -178,7 +167,7 @@ public class Main {
     // WACHTWOORD VERGETEN
     static void wachtwoordVergeten() {
 
-        System.out.println("\n=== WACHTWOORD VERGETEN ===");
+        System.out.println(" === WACHTWOORD VERGETEN === ");
         System.out.print("Voer uw e-mailadres in: ");
         String email = scanner.nextLine();
 
@@ -192,21 +181,20 @@ public class Main {
 
             if (rs.next()) {
                 System.out.println("Herstelverzoek ontvangen.");
-                System.out.println("Een herstelmail is gestuurd naar: " + email);
+                System.out.println("Een herstelmail is gestuurd.");
             } else {
                 System.out.println("E-mailadres niet gevonden.");
             }
 
         } catch (SQLException e) {
-            System.out.println("Fout bij wachtwoord vergeten.");
             e.printStackTrace();
         }
     }
 
-    //  MELDINGEN
+    // MELDINGEN BIJ EERSTE LOGIN
     static void vraagMeldingen() {
 
-        System.out.println("\nWilt u meldingen toestaan?");
+        System.out.println("Wilt u meldingen toestaan?");
         System.out.println("1. Ja");
         System.out.println("2. Nee");
         System.out.print("Keuze: ");
@@ -215,12 +203,6 @@ public class Main {
         scanner.nextLine();
 
         meldingenToegestaan = (keuze == 1);
-
-        if (meldingenToegestaan) {
-            System.out.println("Meldingen ingeschakeld.");
-        } else {
-            System.out.println("Meldingen uitgeschakeld.");
-        }
     }
 
     // HOOFDMENU
@@ -229,7 +211,7 @@ public class Main {
         boolean ingelogd = true;
 
         while (ingelogd) {
-            System.out.println("\n=== HOOFDMENU ===");
+            System.out.println("  === HOOFDMENU ===  ");
             System.out.println("1. Bekijk koelkast");
             System.out.println("2. Instellingen");
             System.out.println("3. Uitloggen");
@@ -239,22 +221,87 @@ public class Main {
             scanner.nextLine();
 
             switch (keuze) {
-                case 1 -> {
-                    System.out.println("Koelkast is momenteel leeg.");
-                    if (meldingenToegestaan) {
-                        System.out.println("Melding: sommige producten zijn bijna op.");
-                    }
-                }
-                case 2 -> System.out.println("Instellingen volgen later.");
-                case 3 -> {
-                    ingelogd = false;
-                    System.out.println("U bent uitgelogd.");
-                }
+                case 1 -> koelkastMenu();
+                case 2 -> instellingenMenu();
+                case 3 -> ingelogd = false;
                 default -> System.out.println("Ongeldige keuze.");
             }
         }
     }
-    // Wachtwoord hashen (SHA-256)
+
+    // INSTELLINGEN MENU
+    static void instellingenMenu() {
+
+        boolean actief = true;
+
+        while (actief) {
+            System.out.println("  === INSTELLINGEN ===  ");
+            System.out.println("1. Meldingen inschakelen");
+            System.out.println("2. Meldingen uitschakelen");
+            System.out.println("3. Terug");
+            System.out.print("Keuze: ");
+
+            int keuze = scanner.nextInt();
+            scanner.nextLine();
+
+            switch (keuze) {
+                case 1 -> {
+                    meldingenToegestaan = true;
+                    System.out.println("Meldingen zijn ingeschakeld.");
+                }
+                case 2 -> {
+                    meldingenToegestaan = false;
+                    System.out.println("Meldingen zijn uitgeschakeld.");
+                }
+                case 3 -> actief = false;
+                default -> System.out.println("Ongeldige keuze.");
+            }
+        }
+    }
+
+    // KOELKAST MENU
+    static void koelkastMenu() {
+
+        boolean actief = true;
+
+        while (actief) {
+            System.out.println("  === KOELKAST CATEGORIEËN ===  ");
+            System.out.println("1. Groente");
+            System.out.println("2. Fruit");
+            System.out.println("3. Zuivel & Ei");
+            System.out.println("4. Dranken");
+            System.out.println("5. Vlees & Vis");
+            System.out.println("6. Terug");
+
+            int keuze = scanner.nextInt();
+            scanner.nextLine();
+
+            switch (keuze) {
+                case 1 -> toonSensorData("Groente");
+                case 2 -> toonSensorData("Fruit");
+                case 3 -> toonSensorData("Zuivel & Ei");
+                case 4 -> toonSensorData("Dranken");
+                case 5 -> toonSensorData("Vlees & Vis");
+                case 6 -> actief = false;
+                default -> System.out.println("Ongeldige keuze.");
+            }
+        }
+    }
+
+    // PLACEHOLDER SENSOR DATA
+    static void toonSensorData(String categorie) {
+
+        System.out.println("Categorie: " + categorie);
+        System.out.println("Temperatuur: live meting via micro:bit");
+        System.out.println("Luchtvochtigheid: live meting via micro:bit");
+        System.out.println("Lichtniveau: live meting via micro:bit");
+
+        if (meldingenToegestaan) {
+            System.out.println("Melding actief voor deze categorie.");
+        }
+    }
+
+    // HASHEN
     static String hashWachtwoord(String wachtwoord) {
         try {
             java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
@@ -270,4 +317,5 @@ public class Main {
             throw new RuntimeException("Fout bij hashen");
         }
     }
-    }
+}
+
