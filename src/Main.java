@@ -5,6 +5,10 @@ public class Main {
 
     static Scanner scanner = new Scanner(System.in);
 
+    // ===== MICRO:BIT =====
+    static final String MICROBIT_COM_PORT = "COM3";
+    static MicrobitReader microbit = new MicrobitReader();
+
     // Security maatregel opgenomen
     static int loginPogingen = 0;
     static long blokkadeTot = 0;
@@ -13,6 +17,9 @@ public class Main {
     static boolean meldingenToegestaan = false;
 
     public static void main(String[] args) {
+
+        // Micro:bit verbinden bij start programma
+        microbit.start(MICROBIT_COM_PORT);
 
         System.out.println("================================");
         System.out.println("        WELKOM BIJ ZOARZ         ");
@@ -29,7 +36,6 @@ public class Main {
 
             int keuze = scanner.nextInt();
             scanner.nextLine();
-
             System.out.println();
 
             switch (keuze) {
@@ -43,6 +49,7 @@ public class Main {
                 case 3 -> wachtwoordVergeten();
                 case 4 -> {
                     actief = false;
+                    microbit.stop();
                     System.out.println("Programma afgesloten.");
                 }
                 default -> System.out.println("Ongeldige keuze.");
@@ -50,9 +57,8 @@ public class Main {
         }
     }
 
-    // REGISTREREN
+    // REGISTRATIE
     static void registreren() {
-
         System.out.println(" === REGISTREREN === ");
 
         System.out.print("Voer voornaam in: ");
@@ -85,12 +91,8 @@ public class Main {
                     adres, postcode, email,
                     gebruikersnaam, gehashtWachtwoord
             );
-
             System.out.println("Account succesvol aangemaakt!");
-            System.out.println("Log in met uw gebruikersnaam en wachtwoord.");
-
         } catch (Exception e) {
-            System.out.println("Fout bij registreren.");
             e.printStackTrace();
         }
     }
@@ -120,37 +122,28 @@ public class Main {
 
             if (voornaam != null) {
                 loginPogingen = 0;
-                System.out.println("Inloggen gelukt.");
                 System.out.println("Welkom " + voornaam);
                 return true;
             } else {
                 loginPogingen++;
                 System.out.println("Onjuiste gegevens. Poging " + loginPogingen + " van 3.");
-
                 if (loginPogingen >= 3) {
                     blokkadeTot = System.currentTimeMillis() + (5 * 60 * 1000);
-                    System.out.println("Te veel pogingen. Account 5 minuten geblokkeerd.");
                 }
                 return false;
             }
-
         } catch (Exception e) {
-            e.printStackTrace();
             return false;
         }
     }
 
     // WACHTWOORD VERGETEN
     static void wachtwoordVergeten() {
-
-        System.out.println(" === WACHTWOORD VERGETEN === ");
         System.out.print("Voer uw e-mailadres in: ");
         String email = scanner.nextLine();
-
         try {
             if (database.emailBestaat(email)) {
-                System.out.println("Herstelverzoek ontvangen.");
-                System.out.println("Een herstelmail is gestuurd.");
+                System.out.println("Herstelmail verzonden.");
             } else {
                 System.out.println("E-mailadres niet gevonden.");
             }
@@ -164,25 +157,75 @@ public class Main {
         System.out.println("Wilt u meldingen toestaan?");
         System.out.println("1. Ja");
         System.out.println("2. Nee");
-        System.out.println("Maak een keuze: ");
-
+        System.out.print("Maak een keuze: ");
         int keuze = scanner.nextInt();
-        if (keuze == 1){
-            System.out.println("Meldingen ingeschakeld.");
-        }
-
         scanner.nextLine();
         meldingenToegestaan = (keuze == 1);
     }
 
-    // HOOFDMENU (ONGEWIJZIGD)
-    static void hoofdmenu() { /* exact zoals jij had */ }
+    // ===== HOOFDMENU =====
+    static void hoofdmenu() {
+        boolean ingelogd = true;
 
-    static void instellingenMenu() { /* exact zoals jij had */ }
+        while (ingelogd) {
+            System.out.println("=== HOOFDMENU ===");
+            System.out.println("1. Bekijk koelkast");
+            System.out.println("2. Instellingen");
+            System.out.println("3. Uitloggen");
+            System.out.print("Maak een keuze: ");
+            int keuze = scanner.nextInt();
+            scanner.nextLine();
 
-    static void koelkastMenu() { /* exact zoals jij had */ }
+            switch (keuze) {
+                case 1 -> koelkastMenu();
+                case 2 -> instellingenMenu();
+                case 3 -> ingelogd = false;
+            }
+        }
+    }
 
-    static void toonSensorData(String categorie) { /* exact zoals jij had */ }
+    static void instellingenMenu() {
+        System.out.println("Meldingen aan/uit");
+        meldingenToegestaan = !meldingenToegestaan;
+    }
+
+    static void koelkastMenu() {
+        System.out.println("1. Groente");
+        System.out.println("2. Fruit");
+        System.out.println("3. Zuivel & Ei");
+        System.out.println("4. Terug");
+        System.out.print("Maak een keuze: ");
+
+        int keuze = scanner.nextInt();
+        scanner.nextLine();
+
+        if (keuze != 4) {
+            toonSensorData("Koelkast");
+        }
+    }
+
+    // ===== LIVE SENSOR DATA =====
+    static void toonSensorData(String categorie) {
+
+        microbit.leesData();
+
+        System.out.println("Categorie: " + categorie);
+
+        Float temp = microbit.getTemperatuur();
+        String deur = microbit.getDeurStatus();
+
+        if (temp != null) {
+            System.out.println("Temperatuur: " + temp + " °C");
+        } else {
+            System.out.println("Temperatuur: geen data");
+        }
+
+        System.out.println("Deurstatus: " + deur);
+
+        if (meldingenToegestaan && "OPEN".equals(deur)) {
+            System.out.println("⚠️ De koelkastdeur staat open!");
+        }
+    }
 
     // HASHEN
     static String hashWachtwoord(String wachtwoord) {
